@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ page_title }} - USK BROKERING{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-list-check"></i> Orders
+        </h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newOrderModal">
+            <i class="bi bi-plus-circle"></i> New Order
+        </button>
+    </div>
+
+    <!-- Order Form Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-plus-circle"></i> Place New Order
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="orderForm">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-3">
+                                {{ form.symbol|as_crispy_field }}
+                            </div>
+                            <div class="col-md-3">
+                                {{ form.token|as_crispy_field }}
+                            </div>
+                            <div class="col-md-3">
+                                {{ form.side|as_crispy_field }}
+                            </div>
+                            <div class="col-md-3">
+                                {{ form.order_type|as_crispy_field }}
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-3">
+                                {{ form.quantity|as_crispy_field }}
+                            </div>
+                            <div class="col-md-3">
+                                {{ form.price|as_crispy_field }}
+                            </div>
+                            <div class="col-md-3">
+                                {{ form.stop_loss|as_crispy_field }}
+                            </div>
+                            <div class="col-md-3">
+                                {{ form.target|as_crispy_field }}
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                {{ form.product|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.validity|as_crispy_field }}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> Place Order
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders History -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history"></i> Order History
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Symbol</th>
+                                        <th>Side</th>
+                                        <th>Type</th>
+                                        <th>Quantity</th>
+                                        <th>Price</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ order.order_id|default:"N/A" }}</strong>
+                                        </td>
+                                        <td>
+                                            <strong>{{ order.symbol }}</strong>
+                                            <br>
+                                            <small class="text-muted">Token: {{ order.token }}</small>
+                                        </td>
+                                        <td>
+                                            {% if order.side == 'BUY' %}
+                                                <span class="badge bg-success">{{ order.side }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">{{ order.side }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info">{{ order.order_type }}</span>
+                                        </td>
+                                        <td>{{ order.quantity }}</td>
+                                        <td>₹{{ order.price|floatformat:2 }}</td>
+                                        <td>
+                                            {% if order.status == 'OPEN' %}
+                                                <span class="badge bg-warning">{{ order.status }}</span>
+                                            {% elif order.status == 'FILLED' %}
+                                                <span class="badge bg-success">{{ order.status }}</span>
+                                            {% elif order.status == 'CANCELLED' %}
+                                                <span class="badge bg-danger">{{ order.status }}</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ order.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {{ order.created_at|date:"M d, Y" }}
+                                            <br>
+                                            <small class="text-muted">{{ order.created_at|time:"H:i" }}</small>
+                                        </td>
+                                        <td>
+                                            {% if order.status == 'OPEN' %}
+                                                <button class="btn btn-sm btn-outline-danger" onclick="cancelOrder('{{ order.order_id }}')">
+                                                    <i class="bi bi-x-circle"></i> Cancel
+                                                </button>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if orders.has_other_pages %}
+                        <nav aria-label="Orders pagination">
+                            <ul class="pagination justify-content-center">
+                                {% if orders.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ orders.previous_page_number }}">Previous</a>
+                                    </li>
+                                {% endif %}
+
+                                {% for num in orders.paginator.page_range %}
+                                    {% if orders.number == num %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ num }}</span>
+                                        </li>
+                                    {% elif num > orders.number|add:'-3' and num < orders.number|add:'3' %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if orders.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ orders.next_page_number }}">Next</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-list-check display-4 text-muted mb-3"></i>
+                            <h5 class="text-muted">No orders found</h5>
+                            <p class="text-muted">Place your first order to get started</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Order Modal -->
+<div class="modal fade" id="newOrderModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Place New Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" id="modalOrderForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.symbol|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.token|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.side|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.order_type|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.quantity|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.price|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.stop_loss|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.target|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.product|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.validity|as_crispy_field }}
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="modalOrderForm" class="btn btn-primary">
+                    <i class="bi bi-send"></i> Place Order
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function cancelOrder(orderId) {
+    if (confirm('Are you sure you want to cancel this order?')) {
+        // Here you would make an AJAX call to cancel the order
+        // For now, we'll just show a message
+        alert('Order cancellation functionality will be implemented with API integration');
+    }
+}
+
+// Pre-fill form with URL parameters
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const symbol = urlParams.get('symbol');
+    const token = urlParams.get('token');
+    const side = urlParams.get('side');
+    
+    if (symbol) {
+        document.getElementById('id_symbol').value = symbol;
+    }
+    if (token) {
+        document.getElementById('id_token').value = token;
+    }
+    if (side) {
+        document.getElementById('id_side').value = side;
+    }
+});
+
+// Auto-refresh orders every 30 seconds
+setInterval(function() {
+    if (!document.hidden) {
+        location.reload();
+    }
+}, 30000);
+</script>
+{% endblock %}

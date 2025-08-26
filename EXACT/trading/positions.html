@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} - USK BROKERING{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-briefcase"></i> Positions
+        </h1>
+        <button class="btn btn-primary" onclick="refreshData()">
+            <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+    </div>
+
+    <!-- Portfolio Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-briefcase display-6 mb-2"></i>
+                    <h4 class="card-title">Total Positions</h4>
+                    <h2 class="mb-0">{{ total_positions|default:"0" }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-up display-6 mb-2"></i>
+                    <h4 class="card-title">Total P&L</h4>
+                    <h2 class="mb-0" id="totalPnl">₹{{ total_pnl|floatformat:2|default:"0.00" }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-wallet2 display-6 mb-2"></i>
+                    <h4 class="card-title">Portfolio Value</h4>
+                    <h2 class="mb-0" id="portfolioValue">₹{{ total_value|floatformat:2|default:"0.00" }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-percent display-6 mb-2"></i>
+                    <h4 class="card-title">Return %</h4>
+                    <h2 class="mb-0" id="returnPercent">0.00%</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Positions Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ul"></i> Current Positions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if positions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Side</th>
+                                        <th>Quantity</th>
+                                        <th>Avg Price</th>
+                                        <th>LTP</th>
+                                        <th>Current Value</th>
+                                        <th>P&L</th>
+                                        <th>P&L %</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for position in positions %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ position.symbol }}</strong>
+                                            <br>
+                                            <small class="text-muted">Token: {{ position.token }}</small>
+                                        </td>
+                                        <td>
+                                            {% if position.side == 'BUY' %}
+                                                <span class="badge bg-success">{{ position.side }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">{{ position.side }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ position.quantity }}</td>
+                                        <td>₹{{ position.average_price|floatformat:2 }}</td>
+                                        <td>
+                                            <strong>₹{{ position.ltp|floatformat:2|default:"N/A" }}</strong>
+                                        </td>
+                                        <td>₹{{ position.current_value|floatformat:2|default:"N/A" }}</td>
+                                        <td>
+                                            {% if position.pnl %}
+                                                {% if position.pnl > 0 %}
+                                                    <span class="text-success">+₹{{ position.pnl|floatformat:2 }}</span>
+                                                {% elif position.pnl < 0 %}
+                                                    <span class="text-danger">-₹{{ position.pnl|floatformat:2|slice:"1:" }}</span>
+                                                {% else %}
+                                                    <span class="text-muted">₹{{ position.pnl|floatformat:2 }}</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if position.pnl_percent %}
+                                                {% if position.pnl_percent > 0 %}
+                                                    <span class="text-success">+{{ position.pnl_percent|floatformat:2 }}%</span>
+                                                {% elif position.pnl_percent < 0 %}
+                                                    <span class="text-danger">{{ position.pnl_percent|floatformat:2 }}%</span>
+                                                {% else %}
+                                                    <span class="text-muted">{{ position.pnl_percent|floatformat:2 }}%</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <button class="btn btn-outline-primary" onclick="closePosition('{{ position.symbol }}', '{{ position.token }}')">
+                                                    <i class="bi bi-x-circle"></i> Close
+                                                </button>
+                                                <button class="btn btn-outline-info" onclick="viewDetails('{{ position.symbol }}')">
+                                                    <i class="bi bi-eye"></i> Details
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-briefcase display-4 text-muted mb-3"></i>
+                            <h5 class="text-muted">No positions found</h5>
+                            <p class="text-muted">Your current positions will appear here once you start trading</p>
+                            <a href="{% url 'trading:orders' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-circle"></i> Place Your First Order
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Portfolio Distribution Chart -->
+    {% if positions %}
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pie-chart"></i> Portfolio Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="portfolioChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up"></i> P&L Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="pnlChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Position Details Modal -->
+<div class="modal fade" id="positionDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Position Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="positionDetailsContent">
+                <!-- Content will be loaded dynamically -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshData() {
+    location.reload();
+}
+
+function closePosition(symbol, token) {
+    if (confirm(`Are you sure you want to close your position in ${symbol}?`)) {
+        // Here you would make an AJAX call to close the position
+        alert('Position closing functionality will be implemented with API integration');
+    }
+}
+
+function viewDetails(symbol) {
+    // Here you would load position details via AJAX
+    document.getElementById('positionDetailsContent').innerHTML = `
+        <div class="text-center">
+            <h6>Position Details for ${symbol}</h6>
+            <p class="text-muted">Detailed view will be implemented with API integration</p>
+        </div>
+    `;
+    $('#positionDetailsModal').modal('show');
+}
+
+// Update P&L colors based on values
+document.addEventListener('DOMContentLoaded', function() {
+    const totalPnl = document.getElementById('totalPnl');
+    const pnlValue = parseFloat(totalPnl.textContent.replace('₹', '').replace(',', ''));
+    
+    if (pnlValue > 0) {
+        totalPnl.parentElement.parentElement.className = 'card bg-success text-white';
+    } else if (pnlValue < 0) {
+        totalPnl.parentElement.parentElement.className = 'card bg-danger text-white';
+    }
+    
+    // Calculate return percentage
+    const portfolioValue = parseFloat(document.getElementById('portfolioValue').textContent.replace('₹', '').replace(',', ''));
+    const returnPercent = portfolioValue > 0 ? ((pnlValue / portfolioValue) * 100) : 0;
+    document.getElementById('returnPercent').textContent = returnPercent.toFixed(2) + '%';
+});
+
+// Portfolio Distribution Chart
+{% if positions %}
+document.addEventListener('DOMContentLoaded', function() {
+    // Portfolio Distribution Chart
+    const portfolioCtx = document.getElementById('portfolioChart').getContext('2d');
+    const portfolioLabels = [{% for position in positions %}'{{ position.symbol }}'{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const portfolioData = [{% for position in positions %}{{ position.current_value|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+    
+    new Chart(portfolioCtx, {
+        type: 'doughnut',
+        data: {
+            labels: portfolioLabels,
+            datasets: [{
+                data: portfolioData,
+                backgroundColor: [
+                    '#667eea', '#764ba2', '#f093fb', '#f5576c',
+                    '#4facfe', '#00f2fe', '#43e97b', '#38f9d7'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+    
+    // P&L Distribution Chart
+    const pnlCtx = document.getElementById('pnlChart').getContext('2d');
+    const pnlLabels = [{% for position in positions %}'{{ position.symbol }}'{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const pnlData = [{% for position in positions %}{{ position.pnl|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+    
+    new Chart(pnlCtx, {
+        type: 'bar',
+        data: {
+            labels: pnlLabels,
+            datasets: [{
+                label: 'P&L',
+                data: pnlData,
+                backgroundColor: pnlData.map(value => value >= 0 ? '#198754' : '#dc3545'),
+                borderColor: pnlData.map(value => value >= 0 ? '#198754' : '#dc3545'),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+{% endif %}
+
+// Auto-refresh positions every 30 seconds
+setInterval(function() {
+    if (!document.hidden) {
+        refreshData();
+    }
+}, 30000);
+</script>
+{% endblock %}

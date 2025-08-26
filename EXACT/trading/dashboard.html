@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - USK BROKERING{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </h1>
+        <button class="btn btn-primary" onclick="syncData()">
+            <i class="bi bi-arrow-clockwise"></i> Sync Data
+        </button><!--  -->
+    </div><!--  -->
+
+<!-- Portfolio Summary Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-briefcase display-6 mb-3"></i>
+                <h4 class="card-title">Total Positions</h4>
+                <h2 class="mb-0">{{ total_positions|default:"0" }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up display-6 mb-3"></i>
+                <h4 class="card-title">Total P&L</h4>
+                <h2 class="mb-0">₹{{ total_pnl|floatformat:2|default:"0.00" }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-shield-check display-6 mb-3"></i>
+                <h4 class="card-title">Risk Level</h4>
+                <h2 class="mb-0">{{ profile.risk_tolerance|title|default:"Medium" }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-gear display-6 mb-3"></i>
+                <h4 class="card-title">Default Leverage</h4>
+                <h2 class="mb-0">{{ profile.default_leverage|default:"1" }}x</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-xl-8 col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up"></i> Portfolio Performance
+                </h5>
+            </div>
+            </div>
+            <div class="card-body">
+                <canvas id="portfolioChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Position Distribution</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="positionChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Orders</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Side</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td>{{ order.order_id|truncatechars:10 }}</td>
+                                <td>
+                                    <span class="badge {% if order.side == 'BUY' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ order.side }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ order.status|lower }}">
+                                        {{ order.status }}
+                                    </span>
+                                </td>
+                                <td>{{ order.created_at|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No recent orders</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Trades</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_trades %}
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Trade ID</th>
+                                <th>Side</th>
+                                <th>Price</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trade in recent_trades %}
+                            <tr>
+                                <td>{{ trade.trade_id|truncatechars:10 }}</td>
+                                <td>
+                                    <span class="badge {% if trade.side == 'BUY' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ trade.side }}
+                                    </span>
+                                </td>
+                                <td>₹{{ trade.price|floatformat:2 }}</td>
+                                <td>{{ trade.timestamp|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No recent trades</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Positions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Current Positions</h6>
+            </div>
+            <div class="card-body">
+                {% if positions %}
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Token</th>
+                                <th>Quantity</th>
+                                <th>Avg Price</th>
+                                <th>Current Value</th>
+                                <th>P&L</th>
+                                <th>P&L %</th>
+                                <th>Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for position in positions %}
+                            <tr>
+                                <td>{{ position.token }}</td>
+                                <td>{{ position.quantity|floatformat:2 }}</td>
+                                <td>₹{{ position.avg_price|floatformat:2|default:"-" }}</td>
+                                <td>₹{{ position.current_value|floatformat:2|default:"-" }}</td>
+                                <td class="{% if position.pnl > 0 %}text-success{% elif position.pnl < 0 %}text-danger{% endif %}">
+                                    ₹{{ position.pnl|floatformat:2|default:"-" }}
+                                </td>
+                                <td class="{% if position.pnl_percent > 0 %}text-success{% elif position.pnl_percent < 0 %}text-danger{% endif %}">
+                                    {{ position.pnl_percent|floatformat:2|default:"-" }}%
+                                </td>
+                                <td>{{ position.updated_at|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No current positions</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Portfolio Performance Chart
+const portfolioCtx = document.getElementById('portfolioChart').getContext('2d');
+const portfolioChart = new Chart(portfolioCtx, {
+    type: 'line',
+    data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        datasets: [{
+            label: 'Portfolio Value',
+            data: [10000, 10500, 10200, 10800, 11200, 11500],
+            borderColor: 'rgb(75, 192, 192)',
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            title: {
+                display: true,
+                text: 'Portfolio Performance Over Time'
+            }
+        }
+    }
+});
+
+// Position Distribution Chart
+const positionCtx = document.getElementById('positionChart').getContext('2d');
+const positionChart = new Chart(positionCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Equity', 'F&O', 'Currency', 'Commodity'],
+        datasets: [{
+            data: [40, 30, 20, 10],
+            backgroundColor: [
+                'rgba(255, 99, 132, 0.8)',
+                'rgba(54, 162, 235, 0.8)',
+                'rgba(255, 205, 86, 0.8)',
+                'rgba(75, 192, 192, 0.8)'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            },
+            title: {
+                display: true,
+                text: 'Position Distribution'
+            }
+        }
+    }
+});
+
+// Sync data function
+function syncData() {
+    $.ajax({
+        url: '{% url "trading:sync_data_ajax" %}',
+        method: 'POST',
+        success: function(response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert('Failed to sync data: ' + response.error);
+            }
+        },
+        error: function() {
+            alert('Failed to sync data. Please try again.');
+        }
+    });
+}
+
+// Auto-refresh data every 30 seconds
+setInterval(function() {
+    if (document.visibilityState === 'visible') {
+        syncData();
+    }
+}, 30000);
+</script>
+{% endblock %}

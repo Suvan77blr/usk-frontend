@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ page_title }} - USK BROKERING{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-bookmark-star"></i> Watchlists
+        </h1>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newWatchlistModal">
+            <i class="bi bi-plus-circle"></i> New Watchlist
+        </button>
+    </div>
+
+    <!-- Watchlists Overview -->
+    <div class="row mb-4">
+        {% for watchlist in watchlists %}
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="bi bi-bookmark-star"></i> {{ watchlist.name }}
+                    </h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="editWatchlist('{{ watchlist.id }}')">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="addSymbolToWatchlist('{{ watchlist.id }}')">
+                                <i class="bi bi-plus"></i> Add Symbol
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="deleteWatchlist('{{ watchlist.id }}')">
+                                <i class="bi bi-trash"></i> Delete
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">{{ watchlist.symbols.count }} symbols</span>
+                        <span class="badge bg-primary">{{ watchlist.created_at|date:"M d" }}</span>
+                    </div>
+                    
+                    <!-- Sample symbols preview -->
+                    <div class="mb-3">
+                        {% for symbol in watchlist.symbols|slice:":3" %}
+                        <span class="badge bg-light text-dark me-1">{{ symbol }}</span>
+                        {% endfor %}
+                        {% if watchlist.symbols.count > 3 %}
+                        <span class="badge bg-secondary">+{{ watchlist.symbols.count|add:"-3" }} more</span>
+                        {% endif %}
+                    </div>
+                    
+                    <button class="btn btn-outline-primary btn-sm w-100" onclick="viewWatchlist('{{ watchlist.id }}')">
+                        <i class="bi bi-eye"></i> View Details
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-bookmark-star display-4 text-muted mb-3"></i>
+                    <h5 class="text-muted">No watchlists found</h5>
+                    <p class="text-muted">Create your first watchlist to start tracking your favorite symbols</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newWatchlistModal">
+                        <i class="bi bi-plus-circle"></i> Create Your First Watchlist
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Default Watchlist Details -->
+    {% if default_watchlist %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-star-fill text-warning"></i> {{ default_watchlist.name }}
+                    </h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-primary me-2" onclick="refreshWatchlist()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="editWatchlist('{{ default_watchlist.id }}')">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if quotes %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>LTP</th>
+                                        <th>Change</th>
+                                        <th>Change %</th>
+                                        <th>Volume</th>
+                                        <th>High</th>
+                                        <th>Low</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for quote in quotes %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ quote.symbol }}</strong>
+                                            <br>
+                                            <small class="text-muted">Token: {{ quote.token }}</small>
+                                        </td>
+                                        <td>
+                                            <strong>₹{{ quote.ltp|floatformat:2 }}</strong>
+                                        </td>
+                                        <td>
+                                            {% if quote.change > 0 %}
+                                                <span class="text-success">+{{ quote.change|floatformat:2 }}</span>
+                                            {% elif quote.change < 0 %}
+                                                <span class="text-danger">{{ quote.change|floatformat:2 }}</span>
+                                            {% else %}
+                                                <span class="text-muted">{{ quote.change|floatformat:2 }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if quote.change_percent > 0 %}
+                                                <span class="text-success">+{{ quote.change_percent|floatformat:2 }}%</span>
+                                            {% elif quote.change_percent < 0 %}
+                                                <span class="text-danger">{{ quote.change_percent|floatformat:2 }}%</span>
+                                            {% else %}
+                                                <span class="text-muted">{{ quote.change_percent|floatformat:2 }}%</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ quote.volume|default:"N/A" }}</td>
+                                        <td>₹{{ quote.high|floatformat:2|default:"N/A" }}</td>
+                                        <td>₹{{ quote.low|floatformat:2|default:"N/A" }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <button class="btn btn-outline-primary" onclick="placeOrder('{{ quote.symbol }}', '{{ quote.token }}')">
+                                                    <i class="bi bi-plus-circle"></i> Buy
+                                                </button>
+                                                <button class="btn btn-outline-danger" onclick="placeOrder('{{ quote.symbol }}', '{{ quote.token }}', 'SELL')">
+                                                    <i class="bi bi-dash-circle"></i> Sell
+                                                </button>
+                                                <button class="btn btn-outline-secondary" onclick="removeFromWatchlist('{{ quote.symbol }}', '{{ default_watchlist.id }}')">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-bookmark-star display-4 text-muted mb-3"></i>
+                            <h5 class="text-muted">No symbols in watchlist</h5>
+                            <p class="text-muted">Add some symbols to start tracking market data</p>
+                            <button class="btn btn-primary" onclick="addSymbolToWatchlist('{{ default_watchlist.id }}')">
+                                <i class="bi bi-plus"></i> Add Symbol
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- New Watchlist Modal -->
+<div class="modal fade" id="newWatchlistModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Watchlist</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" id="newWatchlistForm">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="newWatchlistForm" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create Watchlist
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Symbol Modal -->
+<div class="modal fade" id="addSymbolModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Symbol to Watchlist</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addSymbolForm">
+                    <div class="mb-3">
+                        <label for="symbol" class="form-label">Symbol</label>
+                        <input type="text" class="form-control" id="symbol" name="symbol" placeholder="e.g., RELIANCE, TCS" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="token" class="form-label">Token</label>
+                        <input type="number" class="form-control" id="token" name="token" placeholder="e.g., 256265" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addSymbol()">Add Symbol</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshWatchlist() {
+    location.reload();
+}
+
+function placeOrder(symbol, token, side = 'BUY') {
+    window.location.href = `{% url 'trading:orders' %}?symbol=${symbol}&token=${token}&side=${side}`;
+}
+
+function viewWatchlist(watchlistId) {
+    // Here you would navigate to a detailed view of the watchlist
+    alert('Detailed watchlist view will be implemented');
+}
+
+function editWatchlist(watchlistId) {
+    // Here you would open an edit modal for the watchlist
+    alert('Watchlist editing will be implemented');
+}
+
+function deleteWatchlist(watchlistId) {
+    if (confirm('Are you sure you want to delete this watchlist?')) {
+        // Here you would make an AJAX call to delete the watchlist
+        alert('Watchlist deletion will be implemented with API integration');
+    }
+}
+
+function addSymbolToWatchlist(watchlistId) {
+    // Store the watchlist ID for the add symbol function
+    window.currentWatchlistId = watchlistId;
+    $('#addSymbolModal').modal('show');
+}
+
+function removeFromWatchlist(symbol, watchlistId) {
+    if (confirm(`Remove ${symbol} from watchlist?`)) {
+        // Here you would make an AJAX call to remove the symbol
+        alert('Symbol removal will be implemented with API integration');
+    }
+}
+
+function addSymbol() {
+    const symbol = document.getElementById('symbol').value;
+    const token = document.getElementById('token').value;
+    
+    if (!symbol || !token) {
+        alert('Please fill in all fields');
+        return;
+    }
+    
+    // Here you would make an AJAX call to add the symbol to the watchlist
+    $('#addSymbolModal').modal('hide');
+    setTimeout(() => {
+        location.reload();
+    }, 500);
+}
+
+// Auto-refresh watchlist data every 30 seconds
+setInterval(function() {
+    if (!document.hidden) {
+        refreshWatchlist();
+    }
+}, 30000);
+</script>
+{% endblock %}

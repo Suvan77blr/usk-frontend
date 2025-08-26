@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} - USK BROKERING{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-arrow-left-right"></i> Trade History
+        </h1>
+        <div>
+            <button class="btn btn-outline-primary me-2" onclick="exportTrades()">
+                <i class="bi bi-download"></i> Export
+            </button>
+            <button class="btn btn-primary" onclick="refreshData()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Trade Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-arrow-left-right display-6 mb-2"></i>
+                    <h4 class="card-title">Total Trades</h4>
+                    <h2 class="mb-0">{{ trades.paginator.count|default:"0" }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-up display-6 mb-2"></i>
+                    <h4 class="card-title">Profitable Trades</h4>
+                    <h2 class="mb-0" id="profitableTrades">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-down display-6 mb-2"></i>
+                    <h4 class="card-title">Loss Making Trades</h4>
+                    <h2 class="mb-0" id="lossTrades">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-percent display-6 mb-2"></i>
+                    <h4 class="card-title">Win Rate</h4>
+                    <h2 class="mb-0" id="winRate">0%</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trades Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history"></i> Recent Trades
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if trades %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Trade ID</th>
+                                        <th>Symbol</th>
+                                        <th>Side</th>
+                                        <th>Quantity</th>
+                                        <th>Price</th>
+                                        <th>Value</th>
+                                        <th>P&L</th>
+                                        <th>Timestamp</th>
+                                        <th>Order ID</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for trade in trades %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ trade.trade_id|default:"N/A" }}</strong>
+                                        </td>
+                                        <td>
+                                            <strong>{{ trade.symbol }}</strong>
+                                            <br>
+                                            <small class="text-muted">Token: {{ trade.token }}</small>
+                                        </td>
+                                        <td>
+                                            {% if trade.side == 'BUY' %}
+                                                <span class="badge bg-success">{{ trade.side }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">{{ trade.side }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ trade.quantity }}</td>
+                                        <td>₹{{ trade.price|floatformat:2 }}</td>
+                                        <td>₹{{ trade.value|floatformat:2|default:"N/A" }}</td>
+                                        <td>
+                                            {% if trade.pnl %}
+                                                {% if trade.pnl > 0 %}
+                                                    <span class="text-success">+₹{{ trade.pnl|floatformat:2 }}</span>
+                                                {% elif trade.pnl < 0 %}
+                                                    <span class="text-danger">-₹{{ trade.pnl|floatformat:2|slice:"1:" }}</span>
+                                                {% else %}
+                                                    <span class="text-muted">₹{{ trade.pnl|floatformat:2 }}</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {{ trade.timestamp|date:"M d, Y" }}
+                                            <br>
+                                            <small class="text-muted">{{ trade.timestamp|time:"H:i:s" }}</small>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ trade.order_id|default:"N/A" }}</small>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if trades.has_other_pages %}
+                        <nav aria-label="Trades pagination">
+                            <ul class="pagination justify-content-center">
+                                {% if trades.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ trades.previous_page_number }}">Previous</a>
+                                    </li>
+                                {% endif %}
+
+                                {% for num in trades.paginator.page_range %}
+                                    {% if trades.number == num %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ num }}</span>
+                                        </li>
+                                    {% elif num > trades.number|add:'-3' and num < trades.number|add:'3' %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if trades.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ trades.next_page_number }}">Next</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-arrow-left-right display-4 text-muted mb-3"></i>
+                            <h5 class="text-muted">No trades found</h5>
+                            <p class="text-muted">Your trade history will appear here once you start trading</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Chart -->
+    {% if trades %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up"></i> Trading Performance
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="performanceChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshData() {
+    location.reload();
+}
+
+function exportTrades() {
+    // Here you would implement CSV export functionality
+    alert('Export functionality will be implemented with API integration');
+}
+
+// Calculate trade statistics
+document.addEventListener('DOMContentLoaded', function() {
+    const trades = document.querySelectorAll('tbody tr');
+    let profitableTrades = 0;
+    let lossTrades = 0;
+    
+    trades.forEach(trade => {
+        const pnlCell = trade.querySelector('td:nth-child(7)');
+        if (pnlCell) {
+            const pnlText = pnlCell.textContent.trim();
+            if (pnlText.includes('+')) {
+                profitableTrades++;
+            } else if (pnlText.includes('-')) {
+                lossTrades++;
+            }
+        }
+    });
+    
+    const totalTrades = profitableTrades + lossTrades;
+    const winRate = totalTrades > 0 ? Math.round((profitableTrades / totalTrades) * 100) : 0;
+    
+    document.getElementById('profitableTrades').textContent = profitableTrades;
+    document.getElementById('lossTrades').textContent = lossTrades;
+    document.getElementById('winRate').textContent = winRate + '%';
+});
+
+// Performance Chart
+{% if trades %}
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    
+    // Sample data - in real implementation, this would come from the backend
+    const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+    const data = [0, 1000, 2500, 1800, 3200, 2800];
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Cumulative P&L',
+                data: data,
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: 'Trading Performance Over Time'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+{% endif %}
+
+// Auto-refresh trades every 30 seconds
+setInterval(function() {
+    if (!document.hidden) {
+        refreshData();
+    }
+}, 30000);
+</script>
+{% endblock %}

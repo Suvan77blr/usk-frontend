@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} - USK BROKERING{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Hero Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <h1 class="display-4 fw-bold text-primary mb-3">
+                        <i class="bi bi-graph-up"></i> Welcome to USK BROKERING
+                    </h1>
+                    <p class="lead mb-4">
+                        Professional trading platform with real-time market data, advanced order management, and comprehensive portfolio tracking.
+                    </p>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'trading:dashboard' %}" class="btn btn-primary btn-lg me-3">
+                            <i class="bi bi-speedometer2"></i> Go to Dashboard
+                        </a>
+                        <a href="{% url 'trading:market' %}" class="btn btn-outline-primary btn-lg">
+                            <i class="bi bi-graph-up"></i> View Market
+                        </a>
+                    {% else %}
+                        <a href="{% url 'account_login' %}" class="btn btn-primary btn-lg me-3">
+                            <i class="bi bi-box-arrow-in-right"></i> Login
+                        </a>
+                        <a href="{% url 'account_signup' %}" class="btn btn-outline-primary btn-lg">
+                            <i class="bi bi-person-plus"></i> Sign Up
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-graph-up-arrow display-4 text-primary mb-3"></i>
+                    <h5 class="card-title">Real-time Trading</h5>
+                    <p class="card-text">Live market quotes and instant order execution with advanced order types.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-pie-chart display-4 text-success mb-3"></i>
+                    <h5 class="card-title">Portfolio Analytics</h5>
+                    <p class="card-text">Comprehensive portfolio tracking with P&L analysis and performance metrics.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-shield-check display-4 text-warning mb-3"></i>
+                    <h5 class="card-title">Risk Management</h5>
+                    <p class="card-text">Advanced risk controls and position monitoring for safe trading.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-phone display-4 text-info mb-3"></i>
+                    <h5 class="card-title">Mobile Ready</h5>
+                    <p class="card-text">Fully responsive design that works perfectly on all devices.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Overview Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up"></i> Market Overview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if api_status %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-muted">Popular Indices</h6>
+                                <div class="list-group list-group-flush">
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><strong>NIFTY 50</strong></span>
+                                        <span class="badge bg-success rounded-pill">Live</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><strong>SENSEX</strong></span>
+                                        <span class="badge bg-success rounded-pill">Live</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><strong>BANK NIFTY</strong></span>
+                                        <span class="badge bg-success rounded-pill">Live</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-muted">Top Gainers</h6>
+                                <div class="list-group list-group-flush">
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>RELIANCE</span>
+                                        <span class="text-success">+2.5%</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>TCS</span>
+                                        <span class="text-success">+1.8%</span>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>INFY</span>
+                                        <span class="text-success">+1.2%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            Market data is currently unavailable. Please check your connection to the trading API.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Section -->
+    {% if user.is_authenticated %}
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-wallet2 display-6 mb-2"></i>
+                    <h4 class="card-title">Portfolio Value</h4>
+                    <h2 class="mb-0">₹0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-graph-up display-6 mb-2"></i>
+                    <h4 class="card-title">Total P&L</h4>
+                    <h2 class="mb-0">₹0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-list-check display-6 mb-2"></i>
+                    <h4 class="card-title">Active Orders</h4>
+                    <h2 class="mb-0">0</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-briefcase display-6 mb-2"></i>
+                    <h4 class="card-title">Positions</h4>
+                    <h2 class="mb-0">0</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Call to Action -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body text-center py-4">
+                    <h3 class="mb-3">Ready to Start Trading?</h3>
+                    <p class="mb-4">Join thousands of traders who trust USK BROKERING for their trading needs.</p>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'trading:orders' %}" class="btn btn-light btn-lg">
+                            <i class="bi bi-plus-circle"></i> Place Your First Order
+                        </a>
+                    {% else %}
+                        <a href="{% url 'account_signup' %}" class="btn btn-light btn-lg me-3">
+                            <i class="bi bi-person-plus"></i> Create Account
+                        </a>
+                        <a href="{% url 'account_login' %}" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-box-arrow-in-right"></i> Login
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .display-6 {
+        font-size: 2.5rem;
+    }
+    
+    .list-group-item {
+        border: none;
+        padding: 0.75rem 0;
+    }
+    
+    .list-group-item:not(:last-child) {
+        border-bottom: 1px solid #dee2e6;
+    }
+</style>
+{% endblock %}
